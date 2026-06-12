@@ -1,19 +1,21 @@
+import "dotenv/config";
 import { Kafka } from "kafkajs";
 
 const kafka = new Kafka({
   clientId: "my-app",
-  brokers: ["localhost:9092"],
+  brokers: (process.env.KAFKA_BROKER || "localhost:9092").split(","),
 });
 
 const consumer = kafka.consumer({
-  groupId: "push-service",
+  groupId: "default-service",
 });
 
 const run = async () => {
   await consumer.connect();
+  console.log("Default Consumer connected");
 
   await consumer.subscribe({
-    topic: "notification-system",
+    topic: "default-notify",
     fromBeginning: true,
   });
 
@@ -21,11 +23,11 @@ const run = async () => {
     eachMessage: async ({ message }) => {
       const data = JSON.parse(message.value.toString());
 
-      if (data.type === "EMAIL") {
-        console.log("📧 Email Service:", data.message);
-      } 
+      if (data.type !== "EMAIL" && data.type !== "SMS") {
+        console.log("📩 Default notification received:", data.message);
+      }
     },
   });
 };
 
-run();
+run().catch(console.error);

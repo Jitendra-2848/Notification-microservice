@@ -1,35 +1,119 @@
-  version: '3.8'
+services:
+  login-service:
+    build: ./login-service
+    container_name: login-service
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - NOTIFICATION_SERVICE_URL=http://nginx/notify
+      - KAFKA_BROKER=kafka:29092
+    depends_on:
+      - kafka
 
-  services:
-    app:
-      build: .
-      image: notification-system-node
-      container_name: notification-system-node
-      ports:
-        - "8000:8000"
-      env_file:
-        - .env
-      depends_on:
-        - kafka
+  app1:
+    build: ./notification-service
+    container_name: notification-system-node-1
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - KAFKA_BROKER=kafka:29092
+    depends_on:
+      - kafka
 
-    zookeeper:
-      image: confluentinc/cp-zookeeper:7.5.0
-      container_name: zookeeper
-      ports:
-        - "2181:2181"
-      environment:
-        ZOOKEEPER_CLIENT_PORT: 2181
-        ZOOKEEPER_TICK_TIME: 2000
-    kafka:
-      image: confluentinc/cp-kafka:7.5.0
-      container_name: kafka
-      ports:
-        - "9092:9092"
-      depends_on:
-        - zookeeper
-      environment:
-        KAFKA_BROKER_ID: 1
-        KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-        KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
-        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
-        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  app2:
+    build: ./notification-service
+    container_name: notification-system-node-2
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - KAFKA_BROKER=kafka:29092
+    depends_on:
+      - kafka
+
+  app3:
+    build: ./notification-service
+    container_name: notification-system-node-3
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - KAFKA_BROKER=kafka:29092
+    depends_on:
+      - kafka
+
+  email-worker:
+    build: ./workers
+    container_name: email-worker
+    command: ["node", "email-worker.js"]
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - KAFKA_BROKER=kafka:29092
+    depends_on:
+      - kafka
+
+  sms-worker:
+    build: ./workers
+    container_name: sms-worker
+    command: ["node", "sms-worker.js"]
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - KAFKA_BROKER=kafka:29092
+    depends_on:
+      - kafka
+
+  default-worker:
+    build: ./workers
+    container_name: default-worker
+    command: ["node", "default-worker.js"]
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - KAFKA_BROKER=kafka:29092
+    depends_on:
+      - kafka
+
+  nginx:
+    image: nginx:alpine
+    container_name: api-gateway
+    ports:
+      - "8001:80"
+    volumes:
+      - ./api-gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app1
+      - app2
+      - app3
+      - login-service
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1

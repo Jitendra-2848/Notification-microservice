@@ -1,0 +1,13 @@
+{
+  "name": "notification-workers",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "default-worker.js",
+  "scripts": {
+    "start": "node default-worker.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "kafkajs": "^2.2.4"
+  }
+}
