@@ -14,28 +14,3 @@ const run = async()=>{
 }
 
 run();
-
-// github 
-// linux
-// maiven
-// docker 
-// kuberbunetes
-// sonarcubes
-// teraform
-// rgcd
-// ai getops devcops
-// aws/azure/cloud
-// ci cd
-// jenkis
-// system architecture
-// networking
-// data communication
-// mlops
-
-
-
-// -- need to implement in codebase
-// -- chatbot
-// -- payment gateway
-// -- gateway
-// -- refresh token/access token

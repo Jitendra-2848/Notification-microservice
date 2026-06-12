@@ -6,7 +6,6 @@ services:
     env_file:
       - .env
     environment:
-      - NOTIFICATION_SERVICE_URL=http://nginx/notify
       - KAFKA_BROKER=kafka:29092
     depends_on:
       - kafka
